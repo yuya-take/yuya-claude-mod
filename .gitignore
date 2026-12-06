@@ -1,0 +1,11 @@
+# エンジンが Mod を読み込んだときに書き出す型（毎回作り直される）
+.claude-plugin/types/
+*/.claude-plugin/types/
+node_modules/
+.DS_Store
+
+# 以前に試した Mod。フォルダには残してあるが、管理はしない
+/cosmos/
+/phys-lab/
+/thin-film/
+/yoru-no-umi/
