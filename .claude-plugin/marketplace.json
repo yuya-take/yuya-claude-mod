@@ -1,5 +1,5 @@
 {
   "name": "local-mods",
   "owner": { "name": "local" },
-  "plugins": [{ "name": "horizon", "source": "./horizon" }]
+  "plugins": [{ "name": "yuya-claude-mod", "source": "./yuya-claude-mod" }]
 }

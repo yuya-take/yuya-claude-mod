@@ -126,7 +126,7 @@ test('入力欄の上の帯に、小文字のタグでほかのセッション�
 
   for (const surface of ['desktop', 'terminal'] as const) {
     const ui = await $.ui.mount({
-      plugin: 'horizon',
+      plugin: 'yuya-claude-mod',
       component: 'AbovePrompt',
       requestId: 'band',
       surface,

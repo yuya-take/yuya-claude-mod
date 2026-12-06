@@ -1,4 +1,4 @@
-// horizon が $.state に置く値の型。
+// yuya-claude-mod が $.state に置く値の型。
 
 // 実行中 / 許可待ち / 回答待ち / 待機中 / 休止
 export type SessionStatus = 'busy' | 'permission' | 'question' | 'idle' | 'stale'
@@ -28,7 +28,7 @@ export type UsageView = {
 
 declare module 'claude-code' {
   interface PluginState {
-    horizon: {
+    'yuya-claude-mod': {
       sessions: Shaped<SessionRow[]>
       usage: Shaped<UsageView>
     }

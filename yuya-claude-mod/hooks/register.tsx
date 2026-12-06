@@ -73,8 +73,8 @@ const LOOKS: readonly ThemeSetArgs[] = [
 // ---- 入力欄の上の帯: ほかのセッションの状況と使用量 ----
 
 // 形が変わったらタグを変える。前の版が残した値は読まれなくなる。
-const sessions = atom({ plugin: 'horizon', key: 'sessions' } as const, [] as SessionRow[], { shape: 'sessions-1' })
-const usage = atom({ plugin: 'horizon', key: 'usage' } as const, { limits: [] } as UsageView, { shape: 'usage-1' })
+const sessions = atom({ plugin: 'yuya-claude-mod', key: 'sessions' } as const, [] as SessionRow[], { shape: 'sessions-1' })
+const usage = atom({ plugin: 'yuya-claude-mod', key: 'usage' } as const, { limits: [] } as UsageView, { shape: 'usage-1' })
 
 // 端末のタグ。小文字にして、記号も丸いものに。◉ › ✓ は絵文字にならない字を選ぶ。
 export const STATUS: Record<SessionStatus, { glyph: string; tag: string; label: string; color: string; rank: number }> = {
@@ -209,7 +209,7 @@ async function announce($: EngineInterface, rows: readonly SessionRow[]): Promis
       await $.audio.play({ asset: PING_ASSET }, { gain: 0.6 })
     }
   } catch (error) {
-    $.ui.log(`horizon: ${String(error)}`)
+    $.ui.log(`yuya-claude-mod: ${String(error)}`)
   }
 }
 
@@ -241,7 +241,7 @@ async function refresh($: EngineInterface): Promise<void> {
       await update($, usage, () => toUsage(measured.context, measured.rateLimits))
     }
   } catch (error) {
-    $.ui.log(`horizon: ${String(error)}`)
+    $.ui.log(`yuya-claude-mod: ${String(error)}`)
   } finally {
     live.isScanning = false
   }
