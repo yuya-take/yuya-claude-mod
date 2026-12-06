@@ -100,7 +100,7 @@ test('前のやりとりの質問は、今の状態に数えない', () => {
   expect(info.last?.asks).toBe(false)
 })
 
-test('入力欄の上の帯に、小文字のタグでほかのセッションの状態と、使用量のバーを出す', async ($, on) => {
+test('入力欄の上の帯に、ほかのセッションの状態と、デスクトップでは使用量のバーも出す', async ($, on) => {
   const clock = mock.clock(on, { now: NOW })
   mock.env(on, { HOME: '/home/u' })
   // 別のセッションは、自分で「許可待ち」を知らせている。
@@ -141,22 +141,56 @@ test('入力欄の上の帯に、小文字のタグでほかのセッション�
     expect(await ui.find({ type: 'Text', text: /Mod making/ })).toBeUndefined()
     expect(await ui.find({ type: 'Text', text: /^sess$/ })).toBeDefined()
 
-    // 使用量: いちばん高い 48% でも 75% 未満なので nominal。バーは幅 100 で 8 マス、使った分は太い線、残りは細い線。
-    expect(await ui.find({ type: 'Text', text: /^nominal$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^ctx$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^━━━━$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^────$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^48%$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^5h$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^━━$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^──────$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^21%$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^↻2h14m$/ })).toBeDefined()
+    if (surface === 'terminal') {
+      // ターミナルでは、使用量は StatusLine に任せて出さない。
+      expect(await ui.find({ type: 'Text', text: /^sys/ })).toBeUndefined()
+      expect(await ui.find({ type: 'Text', text: /^ctx$/ })).toBeUndefined()
+    } else {
+      // 使用量: いちばん高い 48% でも 75% 未満なので nominal。バーは幅 100 で 8 マス、使った分は太い線、残りは細い線。
+      expect(await ui.find({ type: 'Text', text: /^nominal$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^ctx$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^━━━━$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^────$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^48%$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^5h$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^━━$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^──────$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^21%$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^↻2h14m$/ })).toBeDefined()
+    }
 
     // 絵は使わず、どの画面でも文字だけ。
     expect((await ui.findAll({ type: 'Svg' })).length).toBe(0)
     await ui.unmount()
   }
+})
+
+test('ターミナルでは、ほかに動いているセッションがなければ帯を出さない', async ($, on) => {
+  const clock = mock.clock(on, { now: NOW })
+  mock.env(on, { HOME: '/home/u' })
+  mock.store(on)
+  fakeProjects(on, {
+    [`${ROOT}/-home-u-work/self.jsonl`]: {
+      text: jsonl(prompt('/home/u/work', 'hi'), reply('/home/u/work', 'end_turn', [])),
+      mtimeMs: NOW - 30_000,
+    },
+  })
+  fakeSession(on)
+
+  await $.session.start({ cwd: '/home/u/work', surface: 'terminal', isInteractive: true })
+  await clock.settle()
+
+  const props = { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 9 }, view: {} }
+  const terminal = await $.ui.mount({ plugin: 'yuya-claude-mod', component: 'AbovePrompt', requestId: 'band', surface: 'terminal', props })
+  expect(await terminal.find({ type: 'Text', text: /^sess$/ })).toBeUndefined()
+  expect(await terminal.find({ type: 'Text', text: /^sys/ })).toBeUndefined()
+  await terminal.unmount()
+
+  // デスクトップでは、いつもの 2 行を出す。
+  const desktop = await $.ui.mount({ plugin: 'yuya-claude-mod', component: 'AbovePrompt', requestId: 'band', surface: 'desktop', props })
+  expect(await desktop.find({ type: 'Text', text: /ほかに動いているセッションはありません/ })).toBeDefined()
+  expect(await desktop.find({ type: 'Text', text: /^nominal$/ })).toBeDefined()
+  await desktop.unmount()
 })
 
 test('ほかのセッションが回答待ちになったら、トーストと音で一度だけ知らせる', async ($, on) => {

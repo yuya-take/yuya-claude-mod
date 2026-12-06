@@ -314,6 +314,7 @@ export const register: Register = on => {
   })
 
   // 入力欄の上に固定で出す 2 行。sess: ほかのセッション、sys: 使用量。
+  // ターミナルでは使用量を StatusLine が出しているので sess の行だけ、それもほかに動いているセッションがあるときだけ。
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) {
       return next(e)
@@ -322,6 +323,10 @@ export const register: Register = on => {
     const use = await read($, usage)
     // 自分のことは見ればわかるので、ほかの動いているセッションだけ。気にすべきものから。
     const others = ordered((await read($, sessions)).filter(row => !row.isSelf && row.status !== 'stale'))
+    const isTerminal = e.surface === 'terminal'
+    if (isTerminal && others.length === 0) {
+      return next(e)
+    }
 
     const room = e.props.bodyColumns - 10
     const chips: { row: SessionRow; title: string }[] = []
@@ -374,55 +379,57 @@ export const register: Register = on => {
             </Text>
           )}
         </Box>
-        <Box flexDirection="row" gap={2} overflow="hidden" alignItems="center">
-          <Text size="caption" mono color={MUTED}>
-            sys{' '}
-          </Text>
-          {verdict !== undefined && (
-            <Box key="stamp" flexDirection="row" paddingX={1} backgroundColor={`${verdict.color}1a`}>
-              <Text size="caption" mono weight="medium" color={verdict.color}>
-                {verdict.label}
-              </Text>
-            </Box>
-          )}
-          {bars.length === 0 && (
+        {!isTerminal && (
+          <Box flexDirection="row" gap={2} overflow="hidden" alignItems="center">
             <Text size="caption" mono color={MUTED}>
-              — 使用量は次の応答のあとに出ます
+              sys{' '}
             </Text>
-          )}
-          {bars.map(bar => {
-            const reset = bar.resetsAt !== undefined ? untilReset(bar.resetsAt, now) : undefined
-            const color = barColor(bar.percent)
-            const [filled, rest] = textBar(bar.percent, cells)
-            return (
-              <Box key={bar.label} flexDirection="row" gap={1} alignItems="center">
-                <Text size="caption" mono color={MUTED}>
-                  {bar.label}
+            {verdict !== undefined && (
+              <Box key="stamp" flexDirection="row" paddingX={1} backgroundColor={`${verdict.color}1a`}>
+                <Text size="caption" mono weight="medium" color={verdict.color}>
+                  {verdict.label}
                 </Text>
-                <Box flexDirection="row">
-                  {filled !== '' && (
-                    <Text size="caption" mono color={color}>
-                      {filled}
-                    </Text>
-                  )}
-                  {rest !== '' && (
-                    <Text size="caption" mono color={TRACK}>
-                      {rest}
+              </Box>
+            )}
+            {bars.length === 0 && (
+              <Text size="caption" mono color={MUTED}>
+                — 使用量は次の応答のあとに出ます
+              </Text>
+            )}
+            {bars.map(bar => {
+              const reset = bar.resetsAt !== undefined ? untilReset(bar.resetsAt, now) : undefined
+              const color = barColor(bar.percent)
+              const [filled, rest] = textBar(bar.percent, cells)
+              return (
+                <Box key={bar.label} flexDirection="row" gap={1} alignItems="center">
+                  <Text size="caption" mono color={MUTED}>
+                    {bar.label}
+                  </Text>
+                  <Box flexDirection="row">
+                    {filled !== '' && (
+                      <Text size="caption" mono color={color}>
+                        {filled}
+                      </Text>
+                    )}
+                    {rest !== '' && (
+                      <Text size="caption" mono color={TRACK}>
+                        {rest}
+                      </Text>
+                    )}
+                  </Box>
+                  <Text size="caption" mono weight="medium" color={color} tabular>
+                    {Math.round(bar.percent)}%
+                  </Text>
+                  {reset !== undefined && (
+                    <Text size="caption" mono color={MUTED}>
+                      ↻{reset}
                     </Text>
                   )}
                 </Box>
-                <Text size="caption" mono weight="medium" color={color} tabular>
-                  {Math.round(bar.percent)}%
-                </Text>
-                {reset !== undefined && (
-                  <Text size="caption" mono color={MUTED}>
-                    ↻{reset}
-                  </Text>
-                )}
-              </Box>
-            )
-          })}
-        </Box>
+              )
+            })}
+          </Box>
+        )}
       </Box>
     )
   })

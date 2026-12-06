@@ -1,6 +1,6 @@
 {
   "name": "yuya-claude-mod",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "端末に映した惑星の地平線のテーマと、入力欄の上にほかのセッションの状況と使用量を出す帯。ほかのセッションが待ちになったら知らせる。",
   "types": "./types/index.d.ts"
 }
